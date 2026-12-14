@@ -657,6 +657,7 @@ export default function App() {
             pixKey={settings.pixKey}
             deliveryFee={settings.deliveryFee}
             onSaveStoreSettings={handleSaveStoreSettings}
+            onVoltar={() => setActiveMode('cliente')}
           />
         ) : (
           <div className="space-y-6">

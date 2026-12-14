@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   KeyRound,
   PlusCircle,
   PackagePlus,
@@ -41,6 +42,7 @@ interface AdminPanelProps {
   pixKey: string;
   deliveryFee: number;
   onSaveStoreSettings: (pixKey: string, deliveryFee: number) => void;
+  onVoltar: () => void;
 }
 
 const VISIBILITY_ITEMS: {
@@ -93,10 +95,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   pixKey,
   deliveryFee,
   onSaveStoreSettings,
+  onVoltar,
 }) => {
   const [targetClientName, setTargetClientName] = useState('');
   const [targetPhone, setTargetPhone] = useState('');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [copyError, setCopyError] = useState<string | null>(null);
 
   const [pixInput, setPixInput] = useState(pixKey);
   const [feeInput, setFeeInput] = useState(String(deliveryFee).replace('.', ','));
@@ -136,11 +140,44 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setTargetPhone('');
   };
 
-  const handleCopyInvite = (rec: InviteCodeRecord) => {
+  // Copiar de verdade: tenta a área de transferência e, se o navegador
+  // não deixar (HTTP, aplicativo instalado), usa o método antigo.
+  // Só mostra "Copiado" quando realmente copiou.
+  const copiarTexto = async (texto: string): Promise<boolean> => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(texto);
+        return true;
+      }
+      throw new Error('sem clipboard');
+    } catch {
+      try {
+        const area = document.createElement('textarea');
+        area.value = texto;
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(area);
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+  };
+
+  const handleCopyInvite = async (rec: InviteCodeRecord) => {
     const msg = `Olá ${rec.clientName}! Seu código VIP de acesso ao ${BRAND_INFO.name} é: *${rec.code}*. Use para liberar seu cadastro e pedir bebidas geladas, congelados e comes e bebes!`;
-    navigator.clipboard?.writeText(msg);
-    setCopiedCode(rec.code);
-    setTimeout(() => setCopiedCode(null), 1800);
+    const ok = await copiarTexto(msg);
+    if (ok) {
+      setCopiedCode(rec.code);
+      setCopyError(null);
+      setTimeout(() => setCopiedCode(null), 1800);
+    } else {
+      setCopyError(msg);
+    }
   };
 
   const handleCreateProduct = (e: React.FormEvent) => {
@@ -166,6 +203,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   return (
     <div className="space-y-8">
+      {/* Voltar para a Vitrine */}
+      <button
+        type="button"
+        onClick={onVoltar}
+        className="inline-flex items-center gap-2 rounded-xl border border-[#FACC15]/40 bg-[#0D0D10] px-4 py-2.5 text-sm font-bold text-[#FACC15] transition hover:border-[#FACC15] hover:bg-[#FACC15] hover:text-[#050505]"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        <span>Voltar para a Vitrine</span>
+      </button>
+
       {/* Banner de Gestão da Marca */}
       <div className="card-surface flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#FACC15]/30 bg-[#0D0D10] p-5">
         <div className="flex items-center gap-3.5">
@@ -436,6 +483,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
             ))}
           </div>
+
+          {/* Se o navegador não deixou copiar sozinho, mostra o texto para copiar na mão */}
+          {copyError && (
+            <div className="mt-4 rounded-xl border border-red-400/40 bg-red-500/10 p-4">
+              <p className="text-xs font-bold text-red-300">
+                Não consegui copiar sozinho — segure o texto abaixo e copie na mão:
+              </p>
+              <textarea
+                readOnly
+                value={copyError}
+                rows={3}
+                onFocus={(e) => e.target.select()}
+                className="mt-2 w-full rounded-lg border border-white/20 bg-[#050505] p-2.5 text-xs text-[#FFFBEB]"
+              />
+            </div>
+          )}
         </section>
 
         {/* Cadastro de Novo Produto */}
