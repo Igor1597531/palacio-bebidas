@@ -169,14 +169,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   };
 
   const handleCopyInvite = async (rec: InviteCodeRecord) => {
-    const msg = `Olá ${rec.clientName}! Seu código VIP de acesso ao ${BRAND_INFO.name} é: *${rec.code}*. Use para liberar seu cadastro e pedir bebidas geladas, congelados e comes e bebes!`;
-    const ok = await copiarTexto(msg);
+    // Copia SÓ o código (ex.: PAL-3464), não a mensagem inteira.
+    const ok = await copiarTexto(rec.code);
     if (ok) {
       setCopiedCode(rec.code);
       setCopyError(null);
       setTimeout(() => setCopiedCode(null), 1800);
     } else {
-      setCopyError(msg);
+      setCopyError(rec.code);
     }
   };
 
@@ -471,12 +471,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   {copiedCode === rec.code ? (
                     <>
                       <Check className="h-3.5 w-3.5 text-emerald-400" />
-                      <span>Convite Copiado</span>
+                      <span>Código copiado</span>
                     </>
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5 text-[#FACC15]" />
-                      <span>Copiar Convite</span>
+                      <span>Copiar código</span>
                     </>
                   )}
                 </button>
@@ -488,7 +488,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           {copyError && (
             <div className="mt-4 rounded-xl border border-red-400/40 bg-red-500/10 p-4">
               <p className="text-xs font-bold text-red-300">
-                Não consegui copiar sozinho — segure o texto abaixo e copie na mão:
+                Não consegui copiar sozinho — segure o código abaixo e copie na mão:
               </p>
               <textarea
                 readOnly
